@@ -12,9 +12,13 @@ export function buildModel(g, units, traits, config) {
  const effectiveTraits=queryTraits(config,units,traits);
  for(const [t,n] of Object.entries(config.emblems||{})) if((n>0&&(t==='合奏'||!effectiveTraits.some(x=>x.name===t&&x.members>1)))||!Number.isInteger(n)||n<0||n>15) throw Error('纹章数量必须为 0–15 的整数且属于非单人羁绊');
  const active=effectiveTraits.filter(t=>t.members>1);
+ const requiredTraits=config.requiredTraits??[];
+ if(!Array.isArray(requiredTraits)||requiredTraits.some(name=>!traits.some(t=>t.name===name&&(t.members>1||name==='合奏'))))throw Error('必须激活的羁绊包含未知或单人羁绊');
+ if(requiredTraits.includes('合奏')&&!active.some(t=>t.name==='合奏'))throw Error('必须激活合奏时，请先设置当局合奏成员');
  for(const t of active) if(!Number.isInteger(thresholds[t.name])||thresholds[t.name]<1||thresholds[t.name]>99) throw Error('羁绊门槛必须为 1–99 的整数');
  const model={name:'TFT',objective:{direction:g.GLP_MAX,name:'traits',vars:active.map((_,i)=>({name:`t${i}`,coef:1}))},subjectTo:[],binaries:[...units.map(u=>u.id),...active.map((_,i)=>`t${i}`)]};
  const row=(name,vars,type,lb,ub)=>model.subjectTo.push({name,vars,bnds:{type,lb,ub}});
+ for(const name of new Set(requiredTraits))row(`required_trait${active.findIndex(t=>t.name===name)}`,[{name:`t${active.findIndex(t=>t.name===name)}`,coef:1}],g.GLP_FX,1,1);
  const cv=arr=>arr.map(u=>({name:u.id,coef:1}));
  row('population',units.map(u=>({name:u.id,coef:u.slots??1})),g.GLP_FX,population,population);
  for(const [cost,min] of [[4,min4],[5,min5]]) row(`cost${cost}`,cv(units.filter(u=>u.cost===cost)),g.GLP_LO,min,0);

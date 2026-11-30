@@ -55,3 +55,17 @@ test('top X enumeration continues to lower scores in descending order without du
  }
  assert.deepEqual(scores,[1,1,0,0]);assert.equal(g.solve(m,{msglev:g.GLP_MSG_OFF}).result.status,g.GLP_NOFEAS);
 });
+test('required active traits constrain every ranked lineup and report impossible requests',()=>{
+ const c=config({population:8,requiredTraits:['护卫','爵士乐','R&B']}),m=buildModel(g,units,traits,c);
+ for(let i=0;i<3;i++){const r=g.solve(m,{msglev:g.GLP_MSG_OFF,tmlim:10}).result;assert.equal(r.status,g.GLP_OPT);const team=units.filter(u=>r.vars[u.id]>.5);const active=evaluate(team,defaults,c).map(t=>t.name);for(const name of c.requiredTraits)assert.ok(active.includes(name));excludeTeam(g,m,team.map(u=>u.id),i)}
+ assert.equal(solve(units,traits,config({population:1,requiredTraits:['护卫']})).status,g.GLP_NOFEAS);
+ assert.throws(()=>buildModel(g,units,traits,config({requiredTraits:['不存在']})));
+ assert.throws(()=>buildModel(g,units,traits,config({requiredTraits:['独立音乐']})));
+});
+test('required traits work with automatic Sona guests, emblems and dynamic ensemble',()=>{
+ const sona=units.find(u=>u.name==='娑娜'),kennen=units.find(u=>u.name==='凯南'),kayn=units.find(u=>u.name==='凯隐');
+ let c=config({population:1,required:[sona.id],guest:'auto',requiredTraits:['心之钢']});let r=solve(units,traits,c);assert.equal(r.status,g.GLP_OPT);assert.equal(decodeGuest(r),'心之钢');
+ c=config({population:2,required:[kennen.id,kayn.id],emblems:{'护卫':1},requiredTraits:['护卫']});r=solve(units,traits,c);assert.equal(r.status,g.GLP_OPT);
+ assert.throws(()=>buildModel(g,units,traits,config({requiredTraits:['合奏']})),/当局合奏成员/);
+ c=config({population:3,ensemble:[kennen.id,kayn.id],requiredTraits:['合奏'],guest:'auto'});r=solve(units,traits,c);assert.equal(r.status,g.GLP_OPT);for(const u of [sona,kennen,kayn])assert.ok(r.vars[u.id]>.5);
+});
