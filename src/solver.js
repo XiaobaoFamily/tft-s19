@@ -1,8 +1,9 @@
 import GLPK from 'glpk.js';
-import {units,traits,evaluate,guests,queryTraits} from './data.js';
+import {units,traits,evaluate,guests,queryTraits,defaults} from './data.js';
 import {buildModel,excludeTeam} from './model.js';
 let engine;
 export async function search(config,onResult,signal) {
+ config={...config,thresholds:defaults};
  engine??=await GLPK(); const g=engine;
  const model=buildModel(g,units,traits,config); let rankingProven=true;
  for(let i=0;i<config.limit;i++) {
