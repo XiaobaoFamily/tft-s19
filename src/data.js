@@ -8,10 +8,13 @@ export const guests=['K/DA','五杀乐队','高能流行','离子火花','心之
 export function queryTraits(config={}, roster=units, source=traits) {
  return source.map(t=>t.name==='合奏'?{...t,members:roster.filter(u=>u.traits.includes('合奏')||config.ensemble?.includes(u.id)).length}:t);
 }
+export function starCount(u, config={}) {
+ return config.stars?.[u.id] ?? (u.traits.includes('K/DA') ? 2 : 1);
+}
 export function contribution(u,t,config={}) {
  if(t==='合奏')return u.traits.includes(t)||config.ensemble?.includes(u.id)?1:0;
- if(config.assignments?.[u.id]?.includes(t))return t==='K/DA'?(config.stars?.[u.id]??1):1;
- if(t==='K/DA')return u.traits.includes(t)?(config.stars?.[u.id]??1):(u.name==='娑娜'&&config.guest===t?config.stars?.[u.id]??1:0);
+ if(config.assignments?.[u.id]?.includes(t))return t==='K/DA'?starCount(u,config):1;
+ if(t==='K/DA')return u.traits.includes(t)?starCount(u,config):(u.name==='娑娜'&&config.guest===t?starCount(u,config):0);
  return u.traits.includes(t)||(u.name==='娑娜'&&config.guest===t)?1:0;
 }
 export function evaluate(team, thresholds=defaults,config={}) {

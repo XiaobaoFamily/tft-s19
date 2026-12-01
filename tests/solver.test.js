@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import GLPK from 'glpk.js/node';
 import {buildModel,excludeTeam} from '../src/model.js';
-import {units,traits,defaults,evaluate,contribution,guests,queryTraits} from '../src/data.js';
+import {units,traits,defaults,evaluate,contribution,guests,queryTraits,starCount} from '../src/data.js';
 const g=await GLPK();
 const config=(patch={})=>({population:8,min4:0,min5:0,required:[],excluded:[],thresholds:defaults,...patch});
 const solve=(us,ts,c)=>g.solve(buildModel(g,us,ts,c),{msglev:g.GLP_MSG_OFF,tmlim:10}).result;
@@ -68,4 +68,15 @@ test('required traits work with automatic Sona guests, emblems and dynamic ensem
  c=config({population:2,required:[kennen.id,kayn.id],emblems:{'护卫':1},requiredTraits:['护卫']});r=solve(units,traits,c);assert.equal(r.status,g.GLP_OPT);
  assert.throws(()=>buildModel(g,units,traits,config({requiredTraits:['合奏']})),/当局合奏成员/);
  c=config({population:3,ensemble:[kennen.id,kayn.id],requiredTraits:['合奏'],guest:'auto'});r=solve(units,traits,c);assert.equal(r.status,g.GLP_OPT);for(const u of [sona,kennen,kayn])assert.ok(r.vars[u.id]>.5);
+});
+
+test('native KDA champions default to two stars and explicit overrides still apply',()=>{
+ const neeko=units.find(u=>u.name==='妮蔻'),lillia=units.find(u=>u.name==='莉莉娅'),sona=units.find(u=>u.name==='娑娜'),kayn=units.find(u=>u.name==='凯隐');
+ for(const u of units)assert.equal(starCount(u),u.traits.includes('K/DA')?2:1);
+ assert.equal(contribution(neeko,'K/DA'),2);assert.equal(contribution(lillia,'K/DA'),2);
+ assert.equal(evaluate([neeko,lillia]).find(t=>t.name==='K/DA').count,4);
+ const r=solve([neeko,lillia],traits,config({population:2,requiredTraits:['K/DA']}));assert.equal(r.status,g.GLP_OPT);
+ const c=config({population:2,requiredTraits:['K/DA'],stars:{[neeko.id]:1,[lillia.id]:1}});assert.equal(solve([neeko,lillia],traits,c).status,g.GLP_NOFEAS);
+ assert.equal(contribution(sona,'K/DA',{guest:'K/DA'}),1);
+ assert.equal(contribution(kayn,'K/DA',{assignments:{[kayn.id]:['K/DA']}}),1);
 });

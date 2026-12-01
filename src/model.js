@@ -1,4 +1,4 @@
-import {contribution,guests,queryTraits} from './data.js';
+import {contribution,guests,queryTraits,starCount} from './data.js';
 // Every champion and active trait is a binary variable. Both implications are
 // constrained, so reporting a trait never depends solely on the objective.
 export function buildModel(g, units, traits, config) {
@@ -45,7 +45,7 @@ export function buildModel(g, units, traits, config) {
  }
 
  const members=units.filter(u=>contribution(u,t.name,config)>0),k=thresholds[t.name];
- const weighted=[...(guestVars[t.name]?[{name:guestVars[t.name],coef:t.name==='K/DA'?(config.stars?.[sona.id]??1):1}]:[]),...members.map(u=>({name:u.id,coef:contribution(u,t.name,config)})),...carriers.map(v=>({name:v.name,coef:t.name==='K/DA'?(config.stars?.[v.name.split('_')[1]]??1):1}))],max=weighted.reduce((s,v)=>s+v.coef,0);
+ const weighted=[...(guestVars[t.name]?[{name:guestVars[t.name],coef:t.name==='K/DA'?starCount(sona,config):1}]:[]),...members.map(u=>({name:u.id,coef:contribution(u,t.name,config)})),...carriers.map(v=>({name:v.name,coef:t.name==='K/DA'?starCount(units.find(u=>u.id===v.name.split('_')[1]),config):1}))],max=weighted.reduce((s,v)=>s+v.coef,0);
  row(`activate${i}`,[...weighted,{name:`t${i}`,coef:-k}],g.GLP_LO,0,0);
  row(`reverse${i}`,[...weighted,{name:`t${i}`,coef:-max}],g.GLP_UP,0,k-1);
  });
